@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Feliz Navidad</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Refined Serif + Clean Sans-Serif -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Inter:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF6F0',
+            'cream-dark': '#F1EAE0',
+            emerald: {
+              deep: '#1B3A2D',
+              soft: '#2B5443',
+            },
+            coffee: {
+              roast: '#3B2314',
+              medium: '#5C3A21',
+              light: '#8A6240',
+            },
+            gold: {
+              accent: '#C9A255',
+              soft: '#E5CFA0',
+            },
+          },
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Base reset and mobile-friendly touch handling */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background-color: #EFE8DC;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(201, 162, 85, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(27, 58, 45, 0.10), transparent 45%);
+      color: #3B2314;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Screen transitions */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(18px) scale(0.99);
+      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+                  visibility 0.6s;
+      overflow-y: auto;
+    }
+
+    .screen.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0) scale(1);
+      position: relative;
+    }
+
+    /* Interactive cup container: prevent selection, scrolling & callouts while holding */
+    .cup-touch-area {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      cursor: pointer;
+    }
+
+    .cup-wrapper {
+      position: relative;
+      transition: transform 0.2s ease, filter 0.25s ease;
+    }
+
+    .cup-touch-area.pressing .cup-wrapper {
+      transform: scale(0.97);
+    }
+
+    .cup-touch-area.near-full .cup-wrapper {
+      filter: drop-shadow(0 0 18px rgba(201, 162, 85, 0.55));
+      animation: gentlePulse 0.65s ease-in-out infinite alternate;
+    }
+
+    @keyframes gentlePulse {
+      from { transform: scale(0.97); }
+      to   { transform: scale(1.02); }
+    }
+
+    /* Subtle wave motion inside the liquid SVG */
+    .wave-anim {
+      animation: waveMove 2.8s linear infinite;
+    }
+
+    @keyframes waveMove {
+      0%   { transform: translateX(0); }
+      100% { transform: translateX(-80px); }
+    }
+
+    /* Celebration sparkles/confetti canvas overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Subtle decorative gold divider */
+    .gold-divider {
+      width: 48px;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, #C9A255, transparent);
+    }
+
+    /* Product image container with graceful fallback appearance */
+    .product-img-wrap {
+      position: relative;
+      background: linear-gradient(135deg, #F3EDE3 0%, #E6DDD0 100%);
+      overflow: hidden;
+    }
+
+    .product-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.5s ease;
+    }
+
+    .product-card:hover .product-img-wrap img {
+      transform: scale(1.03);
+    }
+
+    /* Primary button styling */
+    .btn-primary {
+      background: linear-gradient(135deg, #1B3A2D 0%, #264F3E 100%);
+      color: #FAF6F0;
+      box-shadow: 0 8px 20px -6px rgba(27, 58, 45, 0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 10px 24px -6px rgba(27, 58, 45, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+  </style>
+</head>
+
+<body class="flex items-center justify-center p-3 sm:p-6">
+  <!-- Canvas for subtle golden confetti/sparkles when cup hits 100% -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Main Mobile-First Card Container -->
+  <main
+    class="relative w-full max-w-[460px] min-h-[640px] bg-cream rounded-[28px] shadow-[0_24px_60px_-20px_rgba(59,35,20,0.28)] border border-gold-soft/70 overflow-hidden flex flex-col"
+  >
+    <!-- Top Subtle Progress Dots -->
+    <div class="relative z-10 flex items-center justify-center gap-2 pt-6 pb-1" aria-hidden="true">
+      <span class="dot h-1.5 w-6 rounded-full bg-gold-accent transition-all duration-500"></span>
+      <span class="dot h-1.5 w-1.5 rounded-full bg-coffee-light/25 transition-all duration-500"></span>
+      <span class="dot h-1.5 w-1.5 rounded-full bg-coffee-light/25 transition-all duration-500"></span>
+      <span class="dot h-1.5 w-1.5 rounded-full bg-coffee-light/25 transition-all duration-500"></span>
+    </div>
+
+    <!-- Wrapper for the 4 sequential screens -->
+    <div class="relative flex-1 flex flex-col justify-center">
+
+      <!-- =====================================================
+           PANTALLA 1 — BIENVENIDA
+      ====================================================== -->
+      <section id="screen-1" class="screen active text-center" aria-label="Bienvenida">
+        <div class="flex flex-col items-center">
+          <span class="text-[11px] uppercase tracking-[0.22em] text-gold-accent font-medium mb-4">
+            Una nota para vos
+          </span>
+
+          <h1 class="font-serif text-4xl sm:text-[42px] font-semibold text-emerald-deep leading-tight mb-5">
+            Para Leo
+          </h1>
+
+          <div class="gold-divider mb-6"></div>
+
+          <p class="text-[15px] sm:text-base leading-relaxed text-coffee-roast/85 font-light max-w-[360px] mb-10">
+            Antes de que empiece lo que viene, quería frenar un segundo y agradecerte por este año
+            compartido. Por las risas, por el hogar, por acompañar. Que el nuevo año nos encuentre con salud, proyectos que
+            nos entusiasmen y muchos ratos tranquilos juntos.
+          </p>
+          <p class="text-[15px] sm:text-base leading-relaxed text-coffee-roast/85 font-light max-w-[360px] mb-10">
+            Juli
+          </p>
+
+          <button
+            type="button"
+            onclick="goToScreen(2)"
+            class="btn-primary rounded-full px-8 py-3.5 text-sm font-medium tracking-wide inline-flex items-center gap-2 min-h-[48px]"
+          >
+            <span>Continuar</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PANTALLA 2 — EL PUENTE HACIA LA SORPRESA
+      ====================================================== -->
+      <section id="screen-2" class="screen text-center" aria-label="El puente hacia la sorpresa">
+        <div class="flex flex-col items-center">
+          <div class="w-12 h-12 rounded-full bg-cream-dark border border-gold-soft/80 flex items-center justify-center mb-5 text-emerald-deep">
+            <!-- Minimalist coffee bean / leaf SVG icon -->
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+              <line x1="6" y1="2" x2="6" y2="4"/>
+              <line x1="10" y1="2" x2="10" y2="4"/>
+              <line x1="14" y1="2" x2="14" y2="4"/>
+            </svg>
+          </div>
+
+          <h2 class="font-serif text-3xl sm:text-[36px] font-semibold text-emerald-deep leading-tight mb-5">
+            Para las mañanas (y las tardes) que se vienen
+          </h2>
+
+          <div class="gold-divider mb-6"></div>
+
+          <p class="text-[15px] sm:text-base leading-relaxed text-coffee-roast/85 font-light max-w-[360px] mb-10">
+            Para las pausas simples donde todo baja un cambio, hay un regalo que estuve
+            guardando para este cierre de año...
+          </p>
+
+          <button
+            type="button"
+            onclick="goToScreen(3)"
+            class="btn-primary rounded-full px-8 py-3.5 text-sm font-medium tracking-wide inline-flex items-center gap-2 min-h-[48px]"
+          >
+            <span>Ir a la pista</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PANTALLA 3 — ADIVINANZA E INTERACCIÓN DE LA TAZA
+      ====================================================== -->
+      <section id="screen-3" class="screen text-center" aria-label="Adivinanza y taza interactiva">
+        <div class="flex flex-col items-center">
+          <span class="text-[11px] uppercase tracking-[0.22em] text-gold-accent font-medium mb-3">
+            La pista
+          </span>
+
+          <!-- Elegant quote card for the riddle -->
+          <blockquote
+            class="w-full bg-cream-dark/80 border border-gold-soft/80 rounded-2xl px-5 py-5 mb-7 shadow-inner"
+          >
+            <p class="font-serif italic text-[21px] sm:text-[23px] leading-snug text-emerald-deep">
+              “Con paciencia, calma y frío mi sabor se despierta, suave, oscuro y sin acidez molesta.”
+            </p>
+          </blockquote>
+
+          <!-- Interactive Cup (Press & Hold to fill, Release to drain) -->
+          <div
+            id="cup-touch-area"
+            class="cup-touch-area flex flex-col items-center justify-center py-2 px-6"
+            role="button"
+            tabindex="0"
+            aria-label="Mantené apretada la taza para llenarla de café y revelar el regalo"
+          >
+            <div class="cup-wrapper w-44 h-40 flex items-center justify-center">
+              <svg viewBox="0 0 220 190" class="w-full h-full overflow-visible" aria-hidden="true">
+                <defs>
+                  <!-- Clip path matching the inside of the cup -->
+                  <clipPath id="cup-interior-clip">
+                    <path d="M46 46 H154 L145 130 C143 145 130 156 114 156 H86 C70 156 57 145 55 130 Z" />
+                  </clipPath>
+
+                  <!-- Rich dark coffee gradient -->
+                  <linearGradient id="coffee-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#5C3A21" />
+                    <stop offset="35%" stop-color="#3B2314" />
+                    <stop offset="100%" stop-color="#211209" />
+                  </linearGradient>
+
+                  <!-- Soft ceramic cup rim highlight -->
+                  <linearGradient id="cup-stroke" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#1B3A2D" />
+                    <stop offset="100%" stop-color="#2F5947" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Cup Handle -->
+                <path
+                  d="M150 62 C180 62 184 114 146 118"
+                  fill="none"
+                  stroke="url(#cup-stroke)"
+                  stroke-width="11"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M150 62 C180 62 184 114 146 118"
+                  fill="none"
+                  stroke="#FAF6F0"
+                  stroke-width="4"
+                  stroke-linecap="round"
+                  opacity="0.35"
+                />
+
+                <!-- Cup Body Background (empty cream interior) -->
+                <path
+                  d="M42 42 H158 L148 132 C146 149 131 160 114 160 H86 C69 160 54 149 52 132 Z"
+                  fill="#F6F1E8"
+                  stroke="url(#cup-stroke)"
+                  stroke-width="4.5"
+                  stroke-linejoin="round"
+                />
+
+                <!-- Filling Coffee Liquid Group (clipped to cup interior) -->
+                <g clip-path="url(#cup-interior-clip)">
+                  <!-- Liquid translates vertically from y=160 (0%) to y=46 (100%) -->
+                  <g id="coffee-level" transform="translate(0, 160)">
+                    <!-- Animated gentle wave surface -->
+                    <path
+                      class="wave-anim"
+                      d="M-20 4 Q 0 -4 20 4 T 60 4 T 100 4 T 140 4 T 180 4 T 220 4 T 260 4 V 140 H -20 Z"
+                      fill="url(#coffee-grad)"
+                    />
+                    <!-- Subtle golden-crema highlight on top -->
+                    <path
+                      class="wave-anim"
+                      d="M-20 4 Q 0 -3 20 4 T 60 4 T 100 4 T 140 4 T 180 4 T 220 4 T 260 4"
+                      fill="none"
+                      stroke="#C9A255"
+                      stroke-width="2"
+                      opacity="0.55"
+                    />
+                  </g>
+                </g>
+
+                <!-- Cup Rim Outline Overlay -->
+                <path
+                  d="M42 42 H158 L148 132 C146 149 131 160 114 160 H86 C69 160 54 149 52 132 Z"
+                  fill="none"
+                  stroke="url(#cup-stroke)"
+                  stroke-width="4.5"
+                  stroke-linejoin="round"
+                />
+
+                <!-- Minimalist Saucer -->
+                <ellipse cx="100" cy="170" rx="68" ry="8" fill="#E6DDD0" stroke="#C9A255" stroke-width="1.2" opacity="0.9" />
+              </svg>
+            </div>
+
+            <!-- Live Percentage Indicator -->
+            <div class="mt-2 flex items-center gap-2">
+              <span
+                id="progress-percent"
+                class="font-serif text-3xl font-semibold text-emerald-deep tabular-nums"
+              >
+                0%
+              </span>
+            </div>
+
+            <!-- Micro-hint underneath -->
+            <p
+              id="cup-hint"
+              class="text-xs tracking-wide text-coffee-medium/80 mt-1.5 transition-opacity duration-300"
+            >
+              Mantené apretada la taza para preparar...
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           PANTALLA 4 — REVELACIÓN DEL REGALO
+      ====================================================== -->
+      <section id="screen-4" class="screen text-center" aria-label="Revelación del regalo">
+        <div class="flex flex-col items-center">
+          <span class="text-[11px] uppercase tracking-[0.22em] text-gold-accent font-medium mb-2">
+            ¡Listo el cold brew!
+          </span>
+
+          <h2 class="font-serif text-3xl sm:text-[34px] font-semibold text-emerald-deep leading-tight mb-4">
+            Tu regalo de Navidad
+          </h2>
+
+          <div class="gold-divider mb-5"></div>
+
+          <!-- Single Sticker-Style Illustration -->
+          <div class="w-72 h-72 sm:w-80 sm:h-80 mb-5 flex items-center justify-center" style="margin-bottom:0;margin-top: -10px;">
+            <img
+              src="https://lh3.googleusercontent.com/d/1Tiy3119KoTeqDJgilSMZF7eBiwV9YqNL"
+              alt="Ilustración de la Botella Filter-In de Hario y café Puerto Blest"
+              class="w-full h-full object-contain drop-shadow-[0_10px_22px_rgba(59,35,20,0.18)]"
+              onerror="this.onerror=null; this.src='https://placehold.co/320x320/FAF6F0/1B3A2D?text=Sticker+Regalo';"
+            />
+          </div>
+
+          <!-- Both Gift Names & Descriptions -->
+          <div class="w-full flex flex-col gap-3 text-left mb-6">
+            <!-- Gift 1: Botella Filter-In Hario -->
+            <article class="bg-white/80 border border-gold-soft/75 rounded-2xl px-4 py-3.5 shadow-sm">
+              <h3 class="font-serif text-lg font-semibold text-emerald-deep leading-snug mb-1">
+                Botella Filter-In de Hario
+              </h3>
+              <p class="text-[13px] leading-relaxed text-coffee-roast/80 font-light">
+                Para preparar café en frío de forma limpia, cómoda y con estilo.
+              </p>
+            </article>
+
+            <!-- Gift 2: Café en grano Puerto Blest -->
+            <article class="bg-white/80 border border-gold-soft/75 rounded-2xl px-4 py-3.5 shadow-sm">
+              <h3 class="font-serif text-lg font-semibold text-emerald-deep leading-snug mb-1">
+                Edición especial de café en grano de Puerto Blest
+              </h3>
+              <p class="text-[13px] leading-relaxed text-coffee-roast/80 font-light">
+                Para estrenarla con un café de especialidad bien aromático.
+              </p>
+            </article>
+          </div>
+
+          <p class="font-serif italic text-lg text-coffee-medium max-w-[340px] mb-6">
+            Un pequeño aporte para tu estación de café.
+          </p>
+
+          <button
+            type="button"
+            onclick="restartExperience()"
+            class="text-xs uppercase tracking-[0.18em] text-emerald-deep/75 hover:text-emerald-deep border border-emerald-deep/20 hover:border-emerald-deep/40 rounded-full px-5 py-2.5 transition-colors min-h-[40px]"
+          >
+            Volver a ver
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // Screen Navigation & Progress Dots
+    // =========================================================================
+    const totalScreens = 4;
+    let currentScreen = 1;
+
+    function goToScreen(step) {
+      if (step < 1 || step > totalScreens) return;
+
+      document.querySelectorAll('.screen').forEach((el) => {
+        el.classList.remove('active');
+      });
+
+      const target = document.getElementById(`screen-${step}`);
+      if (target) {
+        target.classList.add('active');
+      }
+
+      // Update top progress dots
+      const dots = document.querySelectorAll('.dot');
+      dots.forEach((dot, idx) => {
+        if (idx === step - 1) {
+          dot.classList.remove('w-1.5', 'bg-coffee-light/25');
+          dot.classList.add('w-6', 'bg-gold-accent');
+        } else {
+          dot.classList.remove('w-6', 'bg-gold-accent');
+          dot.classList.add('w-1.5', 'bg-coffee-light/25');
+        }
+      });
+
+      currentScreen = step;
+    }
+
+    // =========================================================================
+    // Interactive Press-and-Hold Coffee Cup Logic
+    // =========================================================================
+    const cupTouchArea = document.getElementById('cup-touch-area');
+    const coffeeLevel = document.getElementById('coffee-level');
+    const progressPercent = document.getElementById('progress-percent');
+    const cupHint = document.getElementById('cup-hint');
+
+    let progress = 0; // 0 to 100
+    let isHolding = false;
+    let isCompleted = false;
+    let lastTimestamp = null;
+    let animationFrameId = null;
+    let hasVibratedNearFull = false;
+
+    // Speed tuning (percentage per second)
+    const FILL_SPEED = 36;   // ~2.8s to fill completely
+    const DRAIN_SPEED = 55;  // smooth drain back to 0% if released
+
+    // SVG Y coordinates for cup liquid level
+    const Y_EMPTY = 160;
+    const Y_FULL = 46;
+
+    function updateCupVisuals() {
+      const clamped = Math.max(0, Math.min(100, progress));
+      const yPos = Y_EMPTY - (clamped / 100) * (Y_EMPTY - Y_FULL);
+      coffeeLevel.setAttribute('transform', `translate(0, ${yPos.toFixed(2)})`);
+      progressPercent.textContent = `${Math.round(clamped)}%`;
+
+      // Subtle glow & haptic feedback when approaching 100%
+      if (clamped >= 75 && clamped < 100 && isHolding) {
+        cupTouchArea.classList.add('near-full');
+        if (!hasVibratedNearFull) {
+          hasVibratedNearFull = true;
+          if (navigator.vibrate) {
+            navigator.vibrate(25);
+          }
+        }
+      } else if (clamped < 75 || !isHolding) {
+        cupTouchArea.classList.remove('near-full');
+        if (clamped < 60) {
+          hasVibratedNearFull = false;
+        }
+      }
+    }
+
+    function stepAnimation(timestamp) {
+      if (lastTimestamp === null) lastTimestamp = timestamp;
+      const dt = (timestamp - lastTimestamp) / 1000;
+      lastTimestamp = timestamp;
+
+      if (!isCompleted) {
+        if (isHolding) {
+          progress += FILL_SPEED * dt;
+          if (progress >= 100) {
+            progress = 100;
+            isCompleted = true;
+            isHolding = false;
+            cupTouchArea.classList.remove('pressing', 'near-full');
+            updateCupVisuals();
+            onCupFilled();
+            return;
+          }
+        } else if (progress > 0) {
+          progress -= DRAIN_SPEED * dt;
+          if (progress <= 0) {
+            progress = 0;
+            updateCupVisuals();
+            lastTimestamp = null;
+            animationFrameId = null;
+            return;
+          }
+        }
+        updateCupVisuals();
+        animationFrameId = requestAnimationFrame(stepAnimation);
+      }
+    }
+
+    function startHold(e) {
+      if (isCompleted || currentScreen !== 3) return;
+      if (e && e.cancelable) e.preventDefault();
+      isHolding = true;
+      cupTouchArea.classList.add('pressing');
+      cupHint.textContent = 'Seguí manteniendo...';
+      lastTimestamp = null;
+      if (!animationFrameId) {
+        animationFrameId = requestAnimationFrame(stepAnimation);
+      }
+    }
+
+    function stopHold() {
+      if (isCompleted) return;
+      isHolding = false;
+      cupTouchArea.classList.remove('pressing', 'near-full');
+      if (progress < 100) {
+        cupHint.textContent = 'Mantené apretada la taza para preparar...';
+      }
+      if (progress > 0 && !animationFrameId) {
+        lastTimestamp = null;
+        animationFrameId = requestAnimationFrame(stepAnimation);
+      }
+    }
+
+    // Touch events (mobile)
+    cupTouchArea.addEventListener('touchstart', startHold, { passive: false });
+    cupTouchArea.addEventListener('touchend', stopHold);
+    cupTouchArea.addEventListener('touchcancel', stopHold);
+
+    // Mouse events (desktop)
+    cupTouchArea.addEventListener('mousedown', startHold);
+    window.addEventListener('mouseup', stopHold);
+    cupTouchArea.addEventListener('mouseleave', stopHold);
+
+    // Keyboard accessibility (Space / Enter)
+    cupTouchArea.addEventListener('keydown', (e) => {
+      if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
+        startHold(e);
+      }
+    });
+    cupTouchArea.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        stopHold();
+      }
+    });
+
+    function onCupFilled() {
+      cupHint.textContent = '¡Listo!';
+      if (navigator.vibrate) {
+        navigator.vibrate([40, 60, 40]);
+      }
+      launchGoldenConfetti();
+      setTimeout(() => {
+        goToScreen(4);
+      }, 950);
+    }
+
+    function restartExperience() {
+      progress = 0;
+      isHolding = false;
+      isCompleted = false;
+      hasVibratedNearFull = false;
+      lastTimestamp = null;
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+      cupHint.textContent = 'Mantené apretada la taza para preparar...';
+      cupTouchArea.classList.remove('pressing', 'near-full');
+      updateCupVisuals();
+      goToScreen(1);
+    }
+
+    // =========================================================================
+    // Subtle Golden Sparkles / Confetti Effect
+    // =========================================================================
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let confettiRaf = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function launchGoldenConfetti() {
+      const colors = ['#C9A255', '#E5CFA0', '#1B3A2D', '#FAF6F0', '#8A6240'];
+      const originX = canvas.width / 2;
+      const originY = canvas.height / 2;
+
+      particles = [];
+      for (let i = 0; i < 65; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2.5 + Math.random() * 6.5;
+        particles.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3,
+          size: 3 + Math.random() * 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          rotation: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 10,
+          gravity: 0.14,
+          drag: 0.985,
+        });
+      }
+
+      if (!confettiRaf) {
+        confettiRaf = requestAnimationFrame(renderConfetti);
+      }
+    }
+
+    function renderConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      let alive = false;
+      for (const p of particles) {
+        p.vx *= p.drag;
+        p.vy = p.vy * p.drag + p.gravity;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rotation += p.vRot;
+        p.alpha -= 0.011;
+
+        if (p.alpha > 0) {
+          alive = true;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rotation * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        }
+      }
+
+      if (alive) {
+        confettiRaf = requestAnimationFrame(renderConfetti);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        confettiRaf = null;
+      }
+    }
+
+    // Initialize cup visual state on load
+    updateCupVisuals();
+  </script>
+</body>
+</html>
